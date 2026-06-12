@@ -31,7 +31,6 @@
       font-size: 13px;
     }
 
-    /* ── Status badge ── */
     #status {
       position: fixed;
       top: 12px; right: 16px;
@@ -60,7 +59,7 @@
 <body>
 
   <div id="toolbar">
-    <span>Phase 2 — WebSocket connection</span>
+    <span>Phase 3 — Canvas drawing + real-time sync</span>
   </div>
 
   <div id="status" class="connecting">Connecting…</div>
@@ -68,29 +67,77 @@
   <canvas id="board"></canvas>
 
   <script>
-    /* ── Canvas resize ── */
+    /* ── Canvas setup ── */
     const canvas = document.getElementById('board');
+    const ctx    = canvas.getContext('2d');
+
     function resizeCanvas() {
+      /* Preserve drawings by snapshotting before resize */
+      const img = ctx.getImageData(0, 0, canvas.width, canvas.height);
       canvas.width  = canvas.offsetWidth;
       canvas.height = canvas.offsetHeight;
+      ctx.putImageData(img, 0, 0);
     }
-    resizeCanvas();
+    canvas.width  = canvas.offsetWidth;
+    canvas.height = canvas.offsetHeight;
     window.addEventListener('resize', resizeCanvas);
 
     /* ── Room + user identity ── */
     const params = new URLSearchParams(location.search);
     const roomId = params.get('room') || 'room-' + Math.random().toString(36).slice(2, 7);
     const userId = 'user-' + Math.random().toString(36).slice(2, 6);
-    history.replaceState({}, '', '?room=' + roomId);   // make URL shareable
+    history.replaceState({}, '', '?room=' + roomId);
 
-    /* ── Status badge helper ── */
+    /* ── Drawing state ── */
+    let isDrawing = false;
+    let lastPos   = null;
+    let color     = '#000000';
+    let lineWidth = 4;
+
+    /* ── Core draw primitive ── */
+    function drawLine({ x0, y0, x1, y1, color, width }) {
+      ctx.beginPath();
+      ctx.moveTo(x0, y0);
+      ctx.lineTo(x1, y1);
+      ctx.strokeStyle = color;
+      ctx.lineWidth   = width;
+      ctx.lineCap     = 'round';
+      ctx.lineJoin    = 'round';
+      ctx.stroke();
+    }
+
+    /* ── Mouse events ── */
+    canvas.addEventListener('mousedown', (e) => {
+      isDrawing = true;
+      lastPos   = { x: e.offsetX, y: e.offsetY };
+    });
+
+    canvas.addEventListener('mousemove', (e) => {
+      if (!isDrawing || !lastPos) return;
+      const stroke = {
+        type: 'stroke',
+        x0: lastPos.x, y0: lastPos.y,
+        x1: e.offsetX, y1: e.offsetY,
+        color, width: lineWidth
+      };
+      drawLine(stroke);                        // render locally immediately
+      if (ws && ws.readyState === WebSocket.OPEN) {
+        ws.send(JSON.stringify(stroke));       // broadcast to others
+      }
+      lastPos = { x: e.offsetX, y: e.offsetY };
+    });
+
+    canvas.addEventListener('mouseup',    () => { isDrawing = false; lastPos = null; });
+    canvas.addEventListener('mouseleave', () => { isDrawing = false; lastPos = null; });
+
+    /* ── Status badge ── */
     const statusEl = document.getElementById('status');
     function setStatus(state, text) {
       statusEl.className = state;
       statusEl.textContent = text;
     }
 
-    /* ── WebSocket with auto-reconnect ── */
+    /* ── WebSocket + message routing ── */
     let ws;
     function connect() {
       setStatus('connecting', 'Connecting…');
@@ -98,23 +145,30 @@
 
       ws.onopen = () => {
         setStatus('connected', '⬤ Connected');
-        console.log('[WS] connected — room:', roomId, 'user:', userId);
       };
 
       ws.onclose = () => {
         setStatus('disconnected', '⬤ Disconnected');
-        console.log('[WS] disconnected — retrying in 2 s');
         setTimeout(connect, 2000);
       };
 
-      ws.onerror = (err) => {
-        console.error('[WS] error:', err);
-      };
+      ws.onerror = (err) => console.error('[WS] error:', err);
 
       ws.onmessage = (e) => {
         const msg = JSON.parse(e.data);
-        console.log('[WS] received:', msg);
-        /* message routing will be added in Phase 3 */
+
+        if (msg.type === 'history') {
+          /* Replay all strokes for late joiners */
+          msg.strokes.forEach(drawLine);
+        }
+
+        if (msg.type === 'stroke') {
+          drawLine(msg);
+        }
+
+        if (msg.type === 'clear') {
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+        }
       };
     }
 
