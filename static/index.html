@@ -13,6 +13,7 @@
       font-family: system-ui, sans-serif;
     }
 
+    /* ── Toolbar ── */
     #toolbar {
       position: fixed;
       top: 0; left: 0; right: 0;
@@ -26,11 +27,50 @@
       z-index: 10;
     }
 
-    #toolbar span {
-      color: #a0aec0;
-      font-size: 13px;
+    /* Color swatches */
+    .swatch {
+      width: 24px; height: 24px;
+      border-radius: 50%;
+      border: 2px solid transparent;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: border-color 0.15s, transform 0.15s;
+    }
+    .swatch:hover    { transform: scale(1.15); }
+    .swatch.active   { border-color: #fff; transform: scale(1.2); }
+
+    /* Brush size slider */
+    #brush-size {
+      width: 80px;
+      accent-color: #63b3ed;
+      cursor: pointer;
     }
 
+    /* Toolbar buttons */
+    .tb-btn {
+      padding: 4px 10px;
+      border-radius: 6px;
+      border: 1px solid #4a5568;
+      background: #2d3748;
+      color: #e2e8f0;
+      font-size: 12px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.15s;
+    }
+    .tb-btn:hover         { background: #4a5568; }
+    .tb-btn.active        { background: #3182ce; border-color: #63b3ed; }
+
+    /* Divider */
+    .divider {
+      width: 1px;
+      height: 28px;
+      background: #4a5568;
+      margin: 0 4px;
+      flex-shrink: 0;
+    }
+
+    /* ── Status badge ── */
     #status {
       position: fixed;
       top: 12px; right: 16px;
@@ -45,6 +85,7 @@
     #status.disconnected { background: #fed7d7; color: #9b2c2c; }
     #status.connecting   { background: #fefcbf; color: #975a16; }
 
+    /* ── Canvas ── */
     #board {
       position: fixed;
       top: 52px; left: 0;
@@ -54,12 +95,58 @@
       cursor: crosshair;
       display: block;
     }
+
+    /* ── Remote cursors ── */
+    .cursor {
+      position: fixed;
+      top: 0; left: 0;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      z-index: 30;
+      transform: translate(-50%, -50%);
+    }
+    .cursor-dot {
+      width: 10px; height: 10px;
+      border-radius: 50%;
+      border: 2px solid #fff;
+    }
+    .cursor-label {
+      margin-top: 2px;
+      padding: 1px 6px;
+      border-radius: 4px;
+      font-size: 11px;
+      color: #fff;
+      white-space: nowrap;
+    }
   </style>
 </head>
 <body>
 
   <div id="toolbar">
-    <span>Phase 3 — Canvas drawing + real-time sync</span>
+    <!-- Color swatches (8 colors) -->
+    <div class="swatch active" data-color="#000000" style="background:#000000" title="Black"></div>
+    <div class="swatch" data-color="#e53e3e" style="background:#e53e3e" title="Red"></div>
+    <div class="swatch" data-color="#dd6b20" style="background:#dd6b20" title="Orange"></div>
+    <div class="swatch" data-color="#d69e2e" style="background:#d69e2e" title="Yellow"></div>
+    <div class="swatch" data-color="#38a169" style="background:#38a169" title="Green"></div>
+    <div class="swatch" data-color="#3182ce" style="background:#3182ce" title="Blue"></div>
+    <div class="swatch" data-color="#805ad5" style="background:#805ad5" title="Purple"></div>
+    <div class="swatch" data-color="#d53f8c" style="background:#d53f8c" title="Pink"></div>
+
+    <div class="divider"></div>
+
+    <!-- Brush size -->
+    <input id="brush-size" type="range" min="1" max="40" value="4" title="Brush size" />
+
+    <div class="divider"></div>
+
+    <!-- Eraser -->
+    <button class="tb-btn" id="eraser-btn">⬜ Eraser</button>
+
+    <!-- Clear board -->
+    <button class="tb-btn" id="clear-btn">🗑 Clear</button>
   </div>
 
   <div id="status" class="connecting">Connecting…</div>
@@ -72,7 +159,6 @@
     const ctx    = canvas.getContext('2d');
 
     function resizeCanvas() {
-      /* Preserve drawings by snapshotting before resize */
       const img = ctx.getImageData(0, 0, canvas.width, canvas.height);
       canvas.width  = canvas.offsetWidth;
       canvas.height = canvas.offsetHeight;
@@ -89,10 +175,16 @@
     history.replaceState({}, '', '?room=' + roomId);
 
     /* ── Drawing state ── */
-    let isDrawing = false;
-    let lastPos   = null;
-    let color     = '#000000';
-    let lineWidth = 4;
+    let isDrawing  = false;
+    let lastPos    = null;
+    let color      = '#000000';
+    let lineWidth  = 4;
+    let eraserMode = false;
+
+    /* ── Cursor colors for remote users ── */
+    const CURSOR_COLORS = ['#e53e3e','#3182ce','#38a169','#d69e2e','#805ad5','#d53f8c'];
+    const remoteCursors = {};  // userId → { el, colorIndex }
+    let colorIdx = 0;
 
     /* ── Core draw primitive ── */
     function drawLine({ x0, y0, x1, y1, color, width }) {
@@ -106,29 +198,117 @@
       ctx.stroke();
     }
 
+    /* ── Toolbar: color swatches ── */
+    document.querySelectorAll('.swatch').forEach(swatch => {
+      swatch.addEventListener('click', () => {
+        document.querySelectorAll('.swatch').forEach(s => s.classList.remove('active'));
+        swatch.classList.add('active');
+        color      = swatch.dataset.color;
+        eraserMode = false;
+        eraserBtn.classList.remove('active');
+        canvas.style.cursor = 'crosshair';
+      });
+    });
+
+    /* ── Toolbar: brush size ── */
+    const brushSlider = document.getElementById('brush-size');
+    brushSlider.addEventListener('input', () => {
+      lineWidth = Number(brushSlider.value);
+    });
+
+    /* ── Toolbar: eraser ── */
+    const eraserBtn = document.getElementById('eraser-btn');
+    eraserBtn.addEventListener('click', () => {
+      eraserMode = !eraserMode;
+      if (eraserMode) {
+        color     = '#ffffff';
+        lineWidth = 30;
+        brushSlider.value = 30;
+        eraserBtn.classList.add('active');
+        canvas.style.cursor = 'cell';
+      } else {
+        /* Restore last swatch color */
+        const activeSwatch = document.querySelector('.swatch.active');
+        color     = activeSwatch ? activeSwatch.dataset.color : '#000000';
+        lineWidth = Number(brushSlider.value);
+        eraserBtn.classList.remove('active');
+        canvas.style.cursor = 'crosshair';
+      }
+    });
+
+    /* ── Toolbar: clear board ── */
+    const clearBtn = document.getElementById('clear-btn');
+    clearBtn.addEventListener('click', () => {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      if (ws && ws.readyState === WebSocket.OPEN) {
+        ws.send(JSON.stringify({ type: 'clear' }));
+      }
+    });
+
     /* ── Mouse events ── */
     canvas.addEventListener('mousedown', (e) => {
       isDrawing = true;
       lastPos   = { x: e.offsetX, y: e.offsetY };
     });
 
+    let lastCursorSend = 0;
+
     canvas.addEventListener('mousemove', (e) => {
-      if (!isDrawing || !lastPos) return;
-      const stroke = {
-        type: 'stroke',
-        x0: lastPos.x, y0: lastPos.y,
-        x1: e.offsetX, y1: e.offsetY,
-        color, width: lineWidth
-      };
-      drawLine(stroke);                        // render locally immediately
-      if (ws && ws.readyState === WebSocket.OPEN) {
-        ws.send(JSON.stringify(stroke));       // broadcast to others
+      /* Drawing */
+      if (isDrawing && lastPos) {
+        const stroke = {
+          type: 'stroke',
+          x0: lastPos.x, y0: lastPos.y,
+          x1: e.offsetX,  y1: e.offsetY,
+          color, width: lineWidth
+        };
+        drawLine(stroke);
+        if (ws && ws.readyState === WebSocket.OPEN) {
+          ws.send(JSON.stringify(stroke));
+        }
+        lastPos = { x: e.offsetX, y: e.offsetY };
       }
-      lastPos = { x: e.offsetX, y: e.offsetY };
+
+      /* Cursor presence — throttled to 20/sec */
+      if (Date.now() - lastCursorSend > 50) {
+        lastCursorSend = Date.now();
+        if (ws && ws.readyState === WebSocket.OPEN) {
+          ws.send(JSON.stringify({ type: 'cursor', x: e.offsetX, y: e.offsetY }));
+        }
+      }
     });
 
     canvas.addEventListener('mouseup',    () => { isDrawing = false; lastPos = null; });
     canvas.addEventListener('mouseleave', () => { isDrawing = false; lastPos = null; });
+
+    /* ── Remote cursor helpers ── */
+    function getOrCreateCursor(uid) {
+      if (remoteCursors[uid]) return remoteCursors[uid].el;
+      const c = CURSOR_COLORS[colorIdx % CURSOR_COLORS.length];
+      colorIdx++;
+
+      const el    = document.createElement('div');
+      el.className = 'cursor';
+      el.innerHTML = `
+        <div class="cursor-dot"  style="background:${c}"></div>
+        <div class="cursor-label" style="background:${c}">${uid}</div>
+      `;
+      document.body.appendChild(el);
+      remoteCursors[uid] = { el, color: c };
+      return el;
+    }
+
+    function moveCursor(uid, x, y) {
+      const el = getOrCreateCursor(uid);
+      el.style.transform = `translate(${x}px, ${y + 52}px)`;  /* offset for toolbar */
+    }
+
+    function removeCursor(uid) {
+      if (remoteCursors[uid]) {
+        remoteCursors[uid].el.remove();
+        delete remoteCursors[uid];
+      }
+    }
 
     /* ── Status badge ── */
     const statusEl = document.getElementById('status');
@@ -143,9 +323,7 @@
       setStatus('connecting', 'Connecting…');
       ws = new WebSocket(`ws://localhost:8000/ws/${roomId}/${userId}`);
 
-      ws.onopen = () => {
-        setStatus('connected', '⬤ Connected');
-      };
+      ws.onopen = () => setStatus('connected', '⬤ Connected');
 
       ws.onclose = () => {
         setStatus('disconnected', '⬤ Disconnected');
@@ -158,16 +336,19 @@
         const msg = JSON.parse(e.data);
 
         if (msg.type === 'history') {
-          /* Replay all strokes for late joiners */
           msg.strokes.forEach(drawLine);
         }
-
         if (msg.type === 'stroke') {
           drawLine(msg);
         }
-
         if (msg.type === 'clear') {
           ctx.clearRect(0, 0, canvas.width, canvas.height);
+        }
+        if (msg.type === 'cursor') {
+          moveCursor(msg.user_id, msg.x, msg.y);
+        }
+        if (msg.type === 'user_left') {
+          removeCursor(msg.user_id);
         }
       };
     }
