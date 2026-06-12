@@ -13,6 +13,117 @@
       font-family: system-ui, sans-serif;
     }
 
+    /* ════════════════════════════════
+       LOBBY SCREEN
+    ════════════════════════════════ */
+    #lobby {
+      position: fixed;
+      inset: 0;
+      background: #1a1a2e;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+    }
+    #lobby.hidden { display: none; }
+
+    .lobby-card {
+      background: #16213e;
+      border: 1px solid #0f3460;
+      border-radius: 16px;
+      padding: 40px 48px;
+      width: 360px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+      box-shadow: 0 24px 64px rgba(0,0,0,0.5);
+    }
+
+    .lobby-card h1 {
+      color: #e2e8f0;
+      font-size: 28px;
+      font-weight: 700;
+      text-align: center;
+    }
+
+    .lobby-card p {
+      color: #718096;
+      font-size: 14px;
+      text-align: center;
+      margin-top: -12px;
+    }
+
+    .lobby-btn {
+      width: 100%;
+      padding: 12px;
+      border-radius: 8px;
+      border: none;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: opacity 0.15s, transform 0.1s;
+    }
+    .lobby-btn:hover  { opacity: 0.88; transform: translateY(-1px); }
+    .lobby-btn:active { transform: translateY(0); }
+
+    .lobby-btn.primary {
+      background: #3182ce;
+      color: #fff;
+    }
+
+    .lobby-separator {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      color: #4a5568;
+      font-size: 12px;
+    }
+    .lobby-separator::before,
+    .lobby-separator::after {
+      content: '';
+      flex: 1;
+      height: 1px;
+      background: #2d3748;
+    }
+
+    .join-row {
+      display: flex;
+      gap: 8px;
+    }
+
+    .join-row input {
+      flex: 1;
+      padding: 10px 12px;
+      border-radius: 8px;
+      border: 1px solid #4a5568;
+      background: #2d3748;
+      color: #e2e8f0;
+      font-size: 14px;
+      outline: none;
+      text-transform: lowercase;
+    }
+    .join-row input:focus { border-color: #63b3ed; }
+    .join-row input::placeholder { color: #718096; }
+
+    .join-row button {
+      padding: 10px 18px;
+      border-radius: 8px;
+      border: 1px solid #4a5568;
+      background: #2d3748;
+      color: #e2e8f0;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+    .join-row button:hover { background: #4a5568; }
+
+    /* ════════════════════════════════
+       WHITEBOARD (hidden until room picked)
+    ════════════════════════════════ */
+    #whiteboard { display: none; }
+    #whiteboard.visible { display: block; }
+
     /* ── Toolbar ── */
     #toolbar {
       position: fixed;
@@ -22,26 +133,29 @@
       border-bottom: 1px solid #0f3460;
       display: flex;
       align-items: center;
-      padding: 0 16px;
-      gap: 10px;
+      padding: 0 12px;
+      gap: 8px;
       z-index: 10;
     }
 
+    /* Pushes share section to the far right */
+    .toolbar-spacer { flex: 1; }
+
     /* Color swatches */
     .swatch {
-      width: 24px; height: 24px;
+      width: 22px; height: 22px;
       border-radius: 50%;
       border: 2px solid transparent;
       cursor: pointer;
       flex-shrink: 0;
       transition: border-color 0.15s, transform 0.15s;
     }
-    .swatch:hover    { transform: scale(1.15); }
-    .swatch.active   { border-color: #fff; transform: scale(1.2); }
+    .swatch:hover  { transform: scale(1.15); }
+    .swatch.active { border-color: #fff; transform: scale(1.2); }
 
     /* Brush size slider */
     #brush-size {
-      width: 80px;
+      width: 72px;
       accent-color: #63b3ed;
       cursor: pointer;
     }
@@ -58,27 +172,58 @@
       white-space: nowrap;
       transition: background 0.15s;
     }
-    .tb-btn:hover         { background: #4a5568; }
-    .tb-btn.active        { background: #3182ce; border-color: #63b3ed; }
+    .tb-btn:hover  { background: #4a5568; }
+    .tb-btn.active { background: #3182ce; border-color: #63b3ed; }
 
     /* Divider */
     .divider {
       width: 1px;
       height: 28px;
       background: #4a5568;
-      margin: 0 4px;
+      margin: 0 2px;
       flex-shrink: 0;
     }
 
-    /* ── Status badge ── */
-    #status {
-      position: fixed;
-      top: 12px; right: 16px;
-      padding: 4px 12px;
-      border-radius: 999px;
+    /* ── Room share section ── */
+    #share-section {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: #0f3460;
+      border: 1px solid #2b6cb0;
+      border-radius: 8px;
+      padding: 4px 10px;
+    }
+
+    #room-code-display {
+      color: #90cdf4;
       font-size: 12px;
       font-weight: 600;
-      z-index: 20;
+      font-family: monospace;
+      letter-spacing: 0.5px;
+    }
+
+    #copy-link-btn {
+      padding: 2px 8px;
+      border-radius: 4px;
+      border: 1px solid #2b6cb0;
+      background: #1a365d;
+      color: #90cdf4;
+      font-size: 11px;
+      cursor: pointer;
+      transition: background 0.15s;
+      white-space: nowrap;
+    }
+    #copy-link-btn:hover   { background: #2b6cb0; color: #fff; }
+    #copy-link-btn.copied  { background: #276749; border-color: #38a169; color: #c6f6d5; }
+
+    /* ── Status badge ── */
+    #status {
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+      flex-shrink: 0;
       transition: background 0.3s, color 0.3s;
     }
     #status.connected    { background: #c6f6d5; color: #276749; }
@@ -105,7 +250,6 @@
       flex-direction: column;
       align-items: flex-start;
       z-index: 30;
-      transform: translate(-50%, -50%);
     }
     .cursor-dot {
       width: 10px; height: 10px;
@@ -124,255 +268,317 @@
 </head>
 <body>
 
-  <div id="toolbar">
-    <!-- Color swatches (8 colors) -->
-    <div class="swatch active" data-color="#000000" style="background:#000000" title="Black"></div>
-    <div class="swatch" data-color="#e53e3e" style="background:#e53e3e" title="Red"></div>
-    <div class="swatch" data-color="#dd6b20" style="background:#dd6b20" title="Orange"></div>
-    <div class="swatch" data-color="#d69e2e" style="background:#d69e2e" title="Yellow"></div>
-    <div class="swatch" data-color="#38a169" style="background:#38a169" title="Green"></div>
-    <div class="swatch" data-color="#3182ce" style="background:#3182ce" title="Blue"></div>
-    <div class="swatch" data-color="#805ad5" style="background:#805ad5" title="Purple"></div>
-    <div class="swatch" data-color="#d53f8c" style="background:#d53f8c" title="Pink"></div>
+  <!-- ═══════ LOBBY ═══════ -->
+  <div id="lobby">
+    <div class="lobby-card">
+      <h1>Whiteboard</h1>
+      <p>Draw together in real time</p>
 
-    <div class="divider"></div>
+      <button class="lobby-btn primary" id="create-room-btn">
+        + Create New Room
+      </button>
 
-    <!-- Brush size -->
-    <input id="brush-size" type="range" min="1" max="40" value="4" title="Brush size" />
+      <div class="lobby-separator">or join existing room</div>
 
-    <div class="divider"></div>
-
-    <!-- Eraser -->
-    <button class="tb-btn" id="eraser-btn">⬜ Eraser</button>
-
-    <!-- Clear board -->
-    <button class="tb-btn" id="clear-btn">🗑 Clear</button>
-
-    <div class="divider"></div>
-
-    <!-- Export PNG -->
-    <button class="tb-btn" id="export-btn">⬇ Export PNG</button>
+      <div class="join-row">
+        <input id="room-code-input" placeholder="Enter room code" maxlength="30" />
+        <button id="join-room-btn">Join</button>
+      </div>
+    </div>
   </div>
 
-  <div id="status" class="connecting">Connecting…</div>
+  <!-- ═══════ WHITEBOARD ═══════ -->
+  <div id="whiteboard">
 
-  <canvas id="board"></canvas>
+    <div id="toolbar">
+      <!-- Color swatches -->
+      <div class="swatch active" data-color="#000000" style="background:#000000" title="Black"></div>
+      <div class="swatch" data-color="#e53e3e" style="background:#e53e3e" title="Red"></div>
+      <div class="swatch" data-color="#dd6b20" style="background:#dd6b20" title="Orange"></div>
+      <div class="swatch" data-color="#d69e2e" style="background:#d69e2e" title="Yellow"></div>
+      <div class="swatch" data-color="#38a169" style="background:#38a169" title="Green"></div>
+      <div class="swatch" data-color="#3182ce" style="background:#3182ce" title="Blue"></div>
+      <div class="swatch" data-color="#805ad5" style="background:#805ad5" title="Purple"></div>
+      <div class="swatch" data-color="#d53f8c" style="background:#d53f8c" title="Pink"></div>
+
+      <div class="divider"></div>
+      <input id="brush-size" type="range" min="1" max="40" value="4" title="Brush size" />
+      <div class="divider"></div>
+
+      <button class="tb-btn" id="eraser-btn">⬜ Eraser</button>
+      <button class="tb-btn" id="clear-btn">🗑 Clear</button>
+      <button class="tb-btn" id="export-btn">⬇ PNG</button>
+
+      <!-- Push share + status to the right -->
+      <div class="toolbar-spacer"></div>
+
+      <!-- Room share -->
+      <div id="share-section">
+        <span id="room-code-display"></span>
+        <button id="copy-link-btn">Copy Link</button>
+      </div>
+
+      <!-- Connection status -->
+      <div id="status" class="connecting">Connecting…</div>
+    </div>
+
+    <canvas id="board"></canvas>
+
+  </div>
 
   <script>
-    /* ── Canvas setup ── */
-    const canvas = document.getElementById('board');
-    const ctx    = canvas.getContext('2d');
+    /* ════════════════════════════════
+       LOBBY LOGIC
+    ════════════════════════════════ */
+    const lobbyEl      = document.getElementById('lobby');
+    const whiteboardEl = document.getElementById('whiteboard');
 
-    function resizeCanvas() {
-      const img = ctx.getImageData(0, 0, canvas.width, canvas.height);
+    function generateCode() {
+      return 'room-' + Math.random().toString(36).slice(2, 7);
+    }
+
+    function enterRoom(roomId) {
+      const clean = roomId.trim().toLowerCase().replace(/\s+/g, '-');
+      if (!clean) return;
+
+      history.replaceState({}, '', '?room=' + clean);
+      lobbyEl.classList.add('hidden');
+      whiteboardEl.classList.add('visible');
+
+      initWhiteboard(clean);
+    }
+
+    document.getElementById('create-room-btn').addEventListener('click', () => {
+      enterRoom(generateCode());
+    });
+
+    document.getElementById('join-room-btn').addEventListener('click', () => {
+      const code = document.getElementById('room-code-input').value;
+      if (code.trim()) enterRoom(code);
+    });
+
+    document.getElementById('room-code-input').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        const code = document.getElementById('room-code-input').value;
+        if (code.trim()) enterRoom(code);
+      }
+    });
+
+    /* If URL already has ?room= (e.g. someone followed a shared link), skip lobby */
+    const params = new URLSearchParams(location.search);
+    if (params.get('room')) {
+      enterRoom(params.get('room'));
+    }
+
+    /* ════════════════════════════════
+       WHITEBOARD LOGIC
+    ════════════════════════════════ */
+    function initWhiteboard(roomId) {
+      const userId = 'user-' + Math.random().toString(36).slice(2, 6);
+
+      /* ── Room code display + copy link ── */
+      document.getElementById('room-code-display').textContent = roomId;
+
+      const copyBtn = document.getElementById('copy-link-btn');
+      copyBtn.addEventListener('click', () => {
+        navigator.clipboard.writeText(location.href).then(() => {
+          copyBtn.textContent = 'Copied!';
+          copyBtn.classList.add('copied');
+          setTimeout(() => {
+            copyBtn.textContent = 'Copy Link';
+            copyBtn.classList.remove('copied');
+          }, 2000);
+        });
+      });
+
+      /* ── Canvas setup ── */
+      const canvas = document.getElementById('board');
+      const ctx    = canvas.getContext('2d');
+
+      function resizeCanvas() {
+        const img = ctx.getImageData(0, 0, canvas.width, canvas.height);
+        canvas.width  = canvas.offsetWidth;
+        canvas.height = canvas.offsetHeight;
+        ctx.putImageData(img, 0, 0);
+      }
       canvas.width  = canvas.offsetWidth;
       canvas.height = canvas.offsetHeight;
-      ctx.putImageData(img, 0, 0);
-    }
-    canvas.width  = canvas.offsetWidth;
-    canvas.height = canvas.offsetHeight;
-    window.addEventListener('resize', resizeCanvas);
+      window.addEventListener('resize', resizeCanvas);
 
-    /* ── Room + user identity ── */
-    const params = new URLSearchParams(location.search);
-    const roomId = params.get('room') || 'room-' + Math.random().toString(36).slice(2, 7);
-    const userId = 'user-' + Math.random().toString(36).slice(2, 6);
-    history.replaceState({}, '', '?room=' + roomId);
+      /* ── Drawing state ── */
+      let isDrawing  = false;
+      let lastPos    = null;
+      let color      = '#000000';
+      let lineWidth  = 4;
+      let eraserMode = false;
 
-    /* ── Drawing state ── */
-    let isDrawing  = false;
-    let lastPos    = null;
-    let color      = '#000000';
-    let lineWidth  = 4;
-    let eraserMode = false;
+      /* ── Remote cursors ── */
+      const CURSOR_COLORS = ['#e53e3e','#3182ce','#38a169','#d69e2e','#805ad5','#d53f8c'];
+      const remoteCursors = {};
+      let colorIdx = 0;
 
-    /* ── Cursor colors for remote users ── */
-    const CURSOR_COLORS = ['#e53e3e','#3182ce','#38a169','#d69e2e','#805ad5','#d53f8c'];
-    const remoteCursors = {};  // userId → { el, colorIndex }
-    let colorIdx = 0;
+      /* ── Core draw primitive ── */
+      function drawLine({ x0, y0, x1, y1, color, width }) {
+        ctx.beginPath();
+        ctx.moveTo(x0, y0);
+        ctx.lineTo(x1, y1);
+        ctx.strokeStyle = color;
+        ctx.lineWidth   = width;
+        ctx.lineCap     = 'round';
+        ctx.lineJoin    = 'round';
+        ctx.stroke();
+      }
 
-    /* ── Core draw primitive ── */
-    function drawLine({ x0, y0, x1, y1, color, width }) {
-      ctx.beginPath();
-      ctx.moveTo(x0, y0);
-      ctx.lineTo(x1, y1);
-      ctx.strokeStyle = color;
-      ctx.lineWidth   = width;
-      ctx.lineCap     = 'round';
-      ctx.lineJoin    = 'round';
-      ctx.stroke();
-    }
-
-    /* ── Toolbar: color swatches ── */
-    document.querySelectorAll('.swatch').forEach(swatch => {
-      swatch.addEventListener('click', () => {
-        document.querySelectorAll('.swatch').forEach(s => s.classList.remove('active'));
-        swatch.classList.add('active');
-        color      = swatch.dataset.color;
-        eraserMode = false;
-        eraserBtn.classList.remove('active');
-        canvas.style.cursor = 'crosshair';
+      /* ── Toolbar: color swatches ── */
+      document.querySelectorAll('.swatch').forEach(swatch => {
+        swatch.addEventListener('click', () => {
+          document.querySelectorAll('.swatch').forEach(s => s.classList.remove('active'));
+          swatch.classList.add('active');
+          color      = swatch.dataset.color;
+          eraserMode = false;
+          eraserBtn.classList.remove('active');
+          canvas.style.cursor = 'crosshair';
+        });
       });
-    });
 
-    /* ── Toolbar: brush size ── */
-    const brushSlider = document.getElementById('brush-size');
-    brushSlider.addEventListener('input', () => {
-      lineWidth = Number(brushSlider.value);
-    });
-
-    /* ── Toolbar: eraser ── */
-    const eraserBtn = document.getElementById('eraser-btn');
-    eraserBtn.addEventListener('click', () => {
-      eraserMode = !eraserMode;
-      if (eraserMode) {
-        color     = '#ffffff';
-        lineWidth = 30;
-        brushSlider.value = 30;
-        eraserBtn.classList.add('active');
-        canvas.style.cursor = 'cell';
-      } else {
-        /* Restore last swatch color */
-        const activeSwatch = document.querySelector('.swatch.active');
-        color     = activeSwatch ? activeSwatch.dataset.color : '#000000';
+      /* ── Toolbar: brush size ── */
+      const brushSlider = document.getElementById('brush-size');
+      brushSlider.addEventListener('input', () => {
         lineWidth = Number(brushSlider.value);
-        eraserBtn.classList.remove('active');
-        canvas.style.cursor = 'crosshair';
+      });
+
+      /* ── Toolbar: eraser ── */
+      const eraserBtn = document.getElementById('eraser-btn');
+      eraserBtn.addEventListener('click', () => {
+        eraserMode = !eraserMode;
+        if (eraserMode) {
+          color     = '#ffffff';
+          lineWidth = 30;
+          brushSlider.value = 30;
+          eraserBtn.classList.add('active');
+          canvas.style.cursor = 'cell';
+        } else {
+          const activeSwatch = document.querySelector('.swatch.active');
+          color     = activeSwatch ? activeSwatch.dataset.color : '#000000';
+          lineWidth = Number(brushSlider.value);
+          eraserBtn.classList.remove('active');
+          canvas.style.cursor = 'crosshair';
+        }
+      });
+
+      /* ── Toolbar: clear ── */
+      document.getElementById('clear-btn').addEventListener('click', () => {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        if (ws && ws.readyState === WebSocket.OPEN) {
+          ws.send(JSON.stringify({ type: 'clear' }));
+        }
+      });
+
+      /* ── Toolbar: export PNG ── */
+      document.getElementById('export-btn').addEventListener('click', () => {
+        const a = document.createElement('a');
+        a.download = `whiteboard-${roomId}.png`;
+        a.href = canvas.toDataURL('image/png');
+        a.click();
+      });
+
+      /* ── Mouse events ── */
+      canvas.addEventListener('mousedown', (e) => {
+        isDrawing = true;
+        lastPos   = { x: e.offsetX, y: e.offsetY };
+      });
+
+      let lastCursorSend = 0;
+
+      canvas.addEventListener('mousemove', (e) => {
+        if (isDrawing && lastPos) {
+          const stroke = {
+            type: 'stroke',
+            x0: lastPos.x, y0: lastPos.y,
+            x1: e.offsetX,  y1: e.offsetY,
+            color, width: lineWidth
+          };
+          drawLine(stroke);
+          if (ws && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify(stroke));
+          lastPos = { x: e.offsetX, y: e.offsetY };
+        }
+        if (Date.now() - lastCursorSend > 50) {
+          lastCursorSend = Date.now();
+          if (ws && ws.readyState === WebSocket.OPEN) {
+            ws.send(JSON.stringify({ type: 'cursor', x: e.offsetX, y: e.offsetY }));
+          }
+        }
+      });
+
+      canvas.addEventListener('mouseup',    () => { isDrawing = false; lastPos = null; });
+      canvas.addEventListener('mouseleave', () => { isDrawing = false; lastPos = null; });
+
+      /* ── Remote cursor helpers ── */
+      function getOrCreateCursor(uid) {
+        if (remoteCursors[uid]) return remoteCursors[uid].el;
+        const c  = CURSOR_COLORS[colorIdx % CURSOR_COLORS.length];
+        colorIdx++;
+        const el = document.createElement('div');
+        el.className = 'cursor';
+        el.innerHTML = `
+          <div class="cursor-dot"   style="background:${c}"></div>
+          <div class="cursor-label" style="background:${c}">${uid}</div>
+        `;
+        document.body.appendChild(el);
+        remoteCursors[uid] = { el };
+        return el;
       }
-    });
 
-    /* ── Toolbar: clear board ── */
-    const clearBtn = document.getElementById('clear-btn');
-    clearBtn.addEventListener('click', () => {
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-      if (ws && ws.readyState === WebSocket.OPEN) {
-        ws.send(JSON.stringify({ type: 'clear' }));
+      function moveCursor(uid, x, y) {
+        const el = getOrCreateCursor(uid);
+        el.style.transform = `translate(${x}px, ${y + 52}px)`;
       }
-    });
 
-    /* ── Toolbar: export PNG ── */
-    document.getElementById('export-btn').addEventListener('click', () => {
-      const a = document.createElement('a');
-      a.download = `whiteboard-${roomId}.png`;
-      a.href = canvas.toDataURL('image/png');
-      a.click();
-    });
+      function removeCursor(uid) {
+        if (remoteCursors[uid]) {
+          remoteCursors[uid].el.remove();
+          delete remoteCursors[uid];
+        }
+      }
 
-    /* ── Mouse events ── */
-    canvas.addEventListener('mousedown', (e) => {
-      isDrawing = true;
-      lastPos   = { x: e.offsetX, y: e.offsetY };
-    });
+      /* ── Status badge ── */
+      const statusEl = document.getElementById('status');
+      function setStatus(state, text) {
+        statusEl.className = state;
+        statusEl.textContent = text;
+      }
 
-    let lastCursorSend = 0;
+      /* ── WebSocket ── */
+      const wsProtocol = location.protocol === 'https:' ? 'wss' : 'ws';
+      const wsHost     = location.hostname === 'localhost' ? 'localhost:8000' : location.host;
+      const wsBase     = `${wsProtocol}://${wsHost}`;
 
-    canvas.addEventListener('mousemove', (e) => {
-      /* Drawing */
-      if (isDrawing && lastPos) {
-        const stroke = {
-          type: 'stroke',
-          x0: lastPos.x, y0: lastPos.y,
-          x1: e.offsetX,  y1: e.offsetY,
-          color, width: lineWidth
+      let ws;
+      function connect() {
+        setStatus('connecting', 'Connecting…');
+        ws = new WebSocket(`${wsBase}/ws/${roomId}/${userId}`);
+
+        ws.onopen = () => setStatus('connected', '⬤ Connected');
+
+        ws.onclose = () => {
+          setStatus('disconnected', '⬤ Disconnected');
+          setTimeout(connect, 2000);
         };
-        drawLine(stroke);
-        if (ws && ws.readyState === WebSocket.OPEN) {
-          ws.send(JSON.stringify(stroke));
-        }
-        lastPos = { x: e.offsetX, y: e.offsetY };
+
+        ws.onerror = (err) => console.error('[WS] error:', err);
+
+        ws.onmessage = (e) => {
+          const msg = JSON.parse(e.data);
+          if (msg.type === 'history') msg.strokes.forEach(drawLine);
+          if (msg.type === 'stroke')  drawLine(msg);
+          if (msg.type === 'clear')   ctx.clearRect(0, 0, canvas.width, canvas.height);
+          if (msg.type === 'cursor')  moveCursor(msg.user_id, msg.x, msg.y);
+          if (msg.type === 'user_left') removeCursor(msg.user_id);
+        };
       }
 
-      /* Cursor presence — throttled to 20/sec */
-      if (Date.now() - lastCursorSend > 50) {
-        lastCursorSend = Date.now();
-        if (ws && ws.readyState === WebSocket.OPEN) {
-          ws.send(JSON.stringify({ type: 'cursor', x: e.offsetX, y: e.offsetY }));
-        }
-      }
-    });
-
-    canvas.addEventListener('mouseup',    () => { isDrawing = false; lastPos = null; });
-    canvas.addEventListener('mouseleave', () => { isDrawing = false; lastPos = null; });
-
-    /* ── Remote cursor helpers ── */
-    function getOrCreateCursor(uid) {
-      if (remoteCursors[uid]) return remoteCursors[uid].el;
-      const c = CURSOR_COLORS[colorIdx % CURSOR_COLORS.length];
-      colorIdx++;
-
-      const el    = document.createElement('div');
-      el.className = 'cursor';
-      el.innerHTML = `
-        <div class="cursor-dot"  style="background:${c}"></div>
-        <div class="cursor-label" style="background:${c}">${uid}</div>
-      `;
-      document.body.appendChild(el);
-      remoteCursors[uid] = { el, color: c };
-      return el;
+      connect();
     }
-
-    function moveCursor(uid, x, y) {
-      const el = getOrCreateCursor(uid);
-      el.style.transform = `translate(${x}px, ${y + 52}px)`;  /* offset for toolbar */
-    }
-
-    function removeCursor(uid) {
-      if (remoteCursors[uid]) {
-        remoteCursors[uid].el.remove();
-        delete remoteCursors[uid];
-      }
-    }
-
-    /* ── Status badge ── */
-    const statusEl = document.getElementById('status');
-    function setStatus(state, text) {
-      statusEl.className = state;
-      statusEl.textContent = text;
-    }
-
-    /* ── WebSocket + message routing ── */
-
-    /* Auto-detect ws:// (local) vs wss:// (HTTPS production) */
-    const wsProtocol = location.protocol === 'https:' ? 'wss' : 'ws';
-    const wsHost     = location.hostname === 'localhost' ? 'localhost:8000' : location.host;
-    const wsBase     = `${wsProtocol}://${wsHost}`;
-
-    let ws;
-    function connect() {
-      setStatus('connecting', 'Connecting…');
-      ws = new WebSocket(`${wsBase}/ws/${roomId}/${userId}`);
-
-      ws.onopen = () => setStatus('connected', '⬤ Connected');
-
-      ws.onclose = () => {
-        setStatus('disconnected', '⬤ Disconnected');
-        setTimeout(connect, 2000);
-      };
-
-      ws.onerror = (err) => console.error('[WS] error:', err);
-
-      ws.onmessage = (e) => {
-        const msg = JSON.parse(e.data);
-
-        if (msg.type === 'history') {
-          msg.strokes.forEach(drawLine);
-        }
-        if (msg.type === 'stroke') {
-          drawLine(msg);
-        }
-        if (msg.type === 'clear') {
-          ctx.clearRect(0, 0, canvas.width, canvas.height);
-        }
-        if (msg.type === 'cursor') {
-          moveCursor(msg.user_id, msg.x, msg.y);
-        }
-        if (msg.type === 'user_left') {
-          removeCursor(msg.user_id);
-        }
-      };
-    }
-
-    connect();
   </script>
 
 </body>
