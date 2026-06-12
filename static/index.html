@@ -13,7 +13,6 @@
       font-family: system-ui, sans-serif;
     }
 
-    /* ── Toolbar placeholder ── */
     #toolbar {
       position: fixed;
       top: 0; left: 0; right: 0;
@@ -32,7 +31,7 @@
       font-size: 13px;
     }
 
-    /* ── Status badge placeholder ── */
+    /* ── Status badge ── */
     #status {
       position: fixed;
       top: 12px; right: 16px;
@@ -40,12 +39,13 @@
       border-radius: 999px;
       font-size: 12px;
       font-weight: 600;
-      background: #2d3748;
-      color: #a0aec0;
       z-index: 20;
+      transition: background 0.3s, color 0.3s;
     }
+    #status.connected    { background: #c6f6d5; color: #276749; }
+    #status.disconnected { background: #fed7d7; color: #9b2c2c; }
+    #status.connecting   { background: #fefcbf; color: #975a16; }
 
-    /* ── Canvas ── */
     #board {
       position: fixed;
       top: 52px; left: 0;
@@ -60,15 +60,15 @@
 <body>
 
   <div id="toolbar">
-    <span>Phase 1 — HTML shell (no JS yet)</span>
+    <span>Phase 2 — WebSocket connection</span>
   </div>
 
-  <div id="status">...</div>
+  <div id="status" class="connecting">Connecting…</div>
 
   <canvas id="board"></canvas>
 
   <script>
-    /* Size the canvas to its CSS pixel dimensions so drawing coordinates match. */
+    /* ── Canvas resize ── */
     const canvas = document.getElementById('board');
     function resizeCanvas() {
       canvas.width  = canvas.offsetWidth;
@@ -76,6 +76,49 @@
     }
     resizeCanvas();
     window.addEventListener('resize', resizeCanvas);
+
+    /* ── Room + user identity ── */
+    const params = new URLSearchParams(location.search);
+    const roomId = params.get('room') || 'room-' + Math.random().toString(36).slice(2, 7);
+    const userId = 'user-' + Math.random().toString(36).slice(2, 6);
+    history.replaceState({}, '', '?room=' + roomId);   // make URL shareable
+
+    /* ── Status badge helper ── */
+    const statusEl = document.getElementById('status');
+    function setStatus(state, text) {
+      statusEl.className = state;
+      statusEl.textContent = text;
+    }
+
+    /* ── WebSocket with auto-reconnect ── */
+    let ws;
+    function connect() {
+      setStatus('connecting', 'Connecting…');
+      ws = new WebSocket(`ws://localhost:8000/ws/${roomId}/${userId}`);
+
+      ws.onopen = () => {
+        setStatus('connected', '⬤ Connected');
+        console.log('[WS] connected — room:', roomId, 'user:', userId);
+      };
+
+      ws.onclose = () => {
+        setStatus('disconnected', '⬤ Disconnected');
+        console.log('[WS] disconnected — retrying in 2 s');
+        setTimeout(connect, 2000);
+      };
+
+      ws.onerror = (err) => {
+        console.error('[WS] error:', err);
+      };
+
+      ws.onmessage = (e) => {
+        const msg = JSON.parse(e.data);
+        console.log('[WS] received:', msg);
+        /* message routing will be added in Phase 3 */
+      };
+    }
+
+    connect();
   </script>
 
 </body>
