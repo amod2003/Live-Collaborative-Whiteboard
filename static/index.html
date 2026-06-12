@@ -1,11 +1,82 @@
-<!-- Phase 0: empty scaffold on main -->
 <!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Whiteboard</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: #1a1a2e;
+      overflow: hidden;
+      font-family: system-ui, sans-serif;
+    }
+
+    /* ── Toolbar placeholder ── */
+    #toolbar {
+      position: fixed;
+      top: 0; left: 0; right: 0;
+      height: 52px;
+      background: #16213e;
+      border-bottom: 1px solid #0f3460;
+      display: flex;
+      align-items: center;
+      padding: 0 16px;
+      gap: 10px;
+      z-index: 10;
+    }
+
+    #toolbar span {
+      color: #a0aec0;
+      font-size: 13px;
+    }
+
+    /* ── Status badge placeholder ── */
+    #status {
+      position: fixed;
+      top: 12px; right: 16px;
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      background: #2d3748;
+      color: #a0aec0;
+      z-index: 20;
+    }
+
+    /* ── Canvas ── */
+    #board {
+      position: fixed;
+      top: 52px; left: 0;
+      width: 100vw;
+      height: calc(100vh - 52px);
+      background: #ffffff;
+      cursor: crosshair;
+      display: block;
+    }
+  </style>
 </head>
 <body>
-  <p>Whiteboard scaffold — see feat/phase-* branches for the real code.</p>
+
+  <div id="toolbar">
+    <span>Phase 1 — HTML shell (no JS yet)</span>
+  </div>
+
+  <div id="status">...</div>
+
+  <canvas id="board"></canvas>
+
+  <script>
+    /* Size the canvas to its CSS pixel dimensions so drawing coordinates match. */
+    const canvas = document.getElementById('board');
+    function resizeCanvas() {
+      canvas.width  = canvas.offsetWidth;
+      canvas.height = canvas.offsetHeight;
+    }
+    resizeCanvas();
+    window.addEventListener('resize', resizeCanvas);
+  </script>
+
 </body>
 </html>
