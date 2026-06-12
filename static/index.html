@@ -147,6 +147,11 @@
 
     <!-- Clear board -->
     <button class="tb-btn" id="clear-btn">🗑 Clear</button>
+
+    <div class="divider"></div>
+
+    <!-- Export PNG -->
+    <button class="tb-btn" id="export-btn">⬇ Export PNG</button>
   </div>
 
   <div id="status" class="connecting">Connecting…</div>
@@ -245,6 +250,14 @@
       }
     });
 
+    /* ── Toolbar: export PNG ── */
+    document.getElementById('export-btn').addEventListener('click', () => {
+      const a = document.createElement('a');
+      a.download = `whiteboard-${roomId}.png`;
+      a.href = canvas.toDataURL('image/png');
+      a.click();
+    });
+
     /* ── Mouse events ── */
     canvas.addEventListener('mousedown', (e) => {
       isDrawing = true;
@@ -318,10 +331,16 @@
     }
 
     /* ── WebSocket + message routing ── */
+
+    /* Auto-detect ws:// (local) vs wss:// (HTTPS production) */
+    const wsProtocol = location.protocol === 'https:' ? 'wss' : 'ws';
+    const wsHost     = location.hostname === 'localhost' ? 'localhost:8000' : location.host;
+    const wsBase     = `${wsProtocol}://${wsHost}`;
+
     let ws;
     function connect() {
       setStatus('connecting', 'Connecting…');
-      ws = new WebSocket(`ws://localhost:8000/ws/${roomId}/${userId}`);
+      ws = new WebSocket(`${wsBase}/ws/${roomId}/${userId}`);
 
       ws.onopen = () => setStatus('connected', '⬤ Connected');
 
